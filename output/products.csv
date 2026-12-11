@@ -1,0 +1,31 @@
+﻿product_id,name,category,category_cn,price,cost,stock,safety_stock,lead_time_days,avg_daily_sales
+Automotive-T1,汽车用品 入门款,Automotive,汽车用品,35.72,22.15,16,8,4,2.6
+Automotive-T2,汽车用品 主力款,Automotive,汽车用品,74.3,46.07,75,8,9,2.6
+Automotive-T3,汽车用品 高端款,Automotive,汽车用品,163.96,101.66,27,7,10,2.3
+Beauty-T1,美妆 入门款,Beauty,美妆,15.51,9.62,167,18,10,5.9
+Beauty-T2,美妆 主力款,Beauty,美妆,27.58,17.1,206,17,9,5.7
+Beauty-T3,美妆 高端款,Beauty,美妆,49.3,30.57,36,11,7,3.8
+Books-T1,图书 入门款,Books,图书,10.43,6.47,53,12,8,4.1
+Books-T2,图书 主力款,Books,图书,16.51,10.24,30,12,4,4.0
+Books-T3,图书 高端款,Books,图书,26.53,16.45,54,7,7,2.3
+Electronics-T1,数码 入门款,Electronics,数码,109.41,67.83,178,28,6,9.5
+Electronics-T2,数码 主力款,Electronics,数码,273.86,169.79,168,27,9,9.1
+Electronics-T3,数码 高端款,Electronics,数码,825.17,511.61,242,26,10,8.7
+Fashion-T1,服饰 入门款,Fashion,服饰,26.29,16.3,300,36,9,12.0
+Fashion-T2,服饰 主力款,Fashion,服饰,51.77,32.1,189,33,9,11.1
+Fashion-T3,服饰 高端款,Fashion,服饰,101.25,62.77,245,22,10,7.5
+Grocery-T1,食品 入门款,Grocery,食品,8.21,5.09,99,13,10,4.5
+Grocery-T2,食品 主力款,Grocery,食品,13.35,8.28,49,14,7,4.7
+Grocery-T3,食品 高端款,Grocery,食品,21.19,13.14,33,7,7,2.4
+Health-T1,健康 入门款,Health,健康,16.83,10.43,29,8,4,2.7
+Health-T2,健康 主力款,Health,健康,29.7,18.41,26,8,5,2.7
+Health-T3,健康 高端款,Health,健康,52.55,32.58,23,7,4,2.2
+Home & Kitchen-T1,家居 入门款,Home & Kitchen,家居,34.23,21.22,141,22,7,7.3
+Home & Kitchen-T2,家居 主力款,Home & Kitchen,家居,64.56,40.03,194,20,10,6.8
+Home & Kitchen-T3,家居 高端款,Home & Kitchen,家居,128.39,79.6,25,17,7,5.7
+Sports-T1,运动 入门款,Sports,运动,30.89,19.15,67,13,7,4.4
+Sports-T2,运动 主力款,Sports,运动,58.26,36.12,30,13,4,4.3
+Sports-T3,运动 高端款,Sports,运动,118.94,73.74,4,11,3,3.6
+Toys-T1,玩具 入门款,Toys,玩具,18.1,11.22,123,10,10,3.2
+Toys-T2,玩具 主力款,Toys,玩具,31.26,19.38,76,10,9,3.3
+Toys-T3,玩具 高端款,Toys,玩具,56.39,34.96,8,8,3,2.7
