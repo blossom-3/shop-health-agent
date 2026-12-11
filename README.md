@@ -1,3 +1,5 @@
+**在线演示：** https://shop-health-agent.onrender.com
+
 \# 店铺体检 Agent · 电商经营诊断
 
 
