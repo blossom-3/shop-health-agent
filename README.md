@@ -86,6 +86,6 @@ my-shop-agent/
 ├── metrics.py            按商品组算 18 项指标
 ├── pipeline.py           上传数据的清洗与建表（step2 逻辑函数化）
 ├── agent.py              4 条规则 + 影响金额 + 每类 Top5
-├── main.py               FastAPI 三个接口 + 首页
+├── main.py               FastAPI 六个接口（含上传与恢复默认） + 首页
 ├── step1.py              口径校验：算 GMV 与退货率
 └── step2.py              拆表：30 个商品组的 5 张宽表
