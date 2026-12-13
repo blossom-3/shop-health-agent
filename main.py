@@ -1,21 +1,33 @@
+
+import csv
+import io
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
 
 from agent import make_suggestions
+from loader import load_tables
 from metrics import build_metrics
+from pipeline import build_tables, check_columns
 
 app = FastAPI(title="店铺体检 Agent")
 STATIC = Path(__file__).parent / "static"
+DATA = Path(__file__).parent / "data"
+
+MAX_BYTES = 10 * 1024 * 1024          # 上传上限 10MB
+MIN_ROWS = 50                          # 少于 50 行没有分析意义
+
+DEFAULT_TABLES = load_tables()
+STATE = {
+    "tables": DEFAULT_TABLES,
+    "metrics": build_metrics(DEFAULT_TABLES),
+    "source": "默认数据集",
+    "filename": "",
+}
 
 
-METRICS = build_metrics()                  # 启动时算一次，之后复用
-
-
-@app.get("/api/summary")
-def summary():
-    m = METRICS
+def summarize(m):
     gmv = sum(x["revenue"] for x in m.values())
     refund = sum(x["refund_amount"] for x in m.values())
     net = sum(x["net_revenue"] for x in m.values())
@@ -28,24 +40,90 @@ def summary():
         "refund": round(refund, 2),
         "net_revenue": round(net, 2),
         "gross_profit": round(gross, 2),
-        "margin": round(gross / net * 100, 2),
-        "refund_rate": round(refund / gmv * 100, 2),
+        "margin": round(gross / net * 100, 2) if net else 0,
+        "refund_rate": round(refund / gmv * 100, 2) if gmv else 0,
         "ad_spend": round(sum(x["ad_spend"] for x in m.values()), 2),
         "shop_rating": round(shop_rating, 2),
         "suggestion_count": len(items),
         "total_impact": round(sum(s["impact"] for s in items), 2),
+        "source": STATE["source"],
+        "filename": STATE["filename"],
     }
+
+
+@app.get("/api/summary")
+def summary():
+    return summarize(STATE["metrics"])
 
 
 @app.get("/api/products")
 def products():
-    return sorted(METRICS.values(), key=lambda x: -x["net_revenue"])
+    return sorted(STATE["metrics"].values(), key=lambda x: -x["net_revenue"])
 
 
 @app.get("/api/suggestions")
 def suggestions():
-    items, _ = make_suggestions(METRICS)
+    items, _ = make_suggestions(STATE["metrics"])
     return items
+
+
+@app.post("/api/upload")
+async def upload(file: UploadFile = File(...)):
+    raw = await file.read()
+    if len(raw) > MAX_BYTES:
+        raise HTTPException(400, "文件超过 10MB，请先精简后再上传")
+
+    text = None
+    for enc in ("utf-8-sig", "utf-8", "gbk"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        raise HTTPException(400, "文件编码无法识别，请用 Excel 另存为 UTF-8 的 CSV")
+
+    reader = csv.DictReader(io.StringIO(text))
+    missing = check_columns(reader.fieldnames)
+    if missing:
+        raise HTTPException(400, "缺少必需字段：" + "、".join(missing))
+    rows = list(reader)
+    if len(rows) < MIN_ROWS:
+        raise HTTPException(400, f"有效数据只有 {len(rows)} 行，至少需要 {MIN_ROWS} 行")
+
+    try:
+        tables = build_tables(rows)
+    except Exception as e:
+        raise HTTPException(400, f"解析失败：{e}")
+    if not tables["products"]:
+        raise HTTPException(400, "没有解析出商品组，请检查 category / unit_price / quantity 是否有值")
+
+    STATE["tables"] = tables
+    STATE["metrics"] = build_metrics(tables)
+    STATE["source"] = "上传数据"
+    STATE["filename"] = file.filename or ""
+    return {"ok": True, **summarize(STATE["metrics"])}
+
+
+@app.post("/api/reset")
+def reset():
+    STATE["tables"] = DEFAULT_TABLES
+    STATE["metrics"] = build_metrics(DEFAULT_TABLES)
+    STATE["source"] = "默认数据集"
+    STATE["filename"] = ""
+    return {"ok": True, **summarize(STATE["metrics"])}
+
+
+@app.get("/api/template")
+def template():
+    path = DATA / "ecommerce_orders.csv"
+    if not path.exists():
+        raise HTTPException(404, "模板文件不存在")
+    with path.open(encoding="utf-8-sig") as f:
+        lines = [f.readline() for _ in range(51)]
+    return Response(content="".join(lines), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="sample_orders.csv"'})
+
 
 @app.get("/")
 def index():

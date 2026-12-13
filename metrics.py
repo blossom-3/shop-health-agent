@@ -1,14 +1,16 @@
 from collections import defaultdict
 
-from loader import load_products, load_orders, load_traffic, load_ads, load_reviews
+from loader import load_tables
 
 
-def build_metrics():
-    products = load_products()
-    orders = load_orders()
-    traffic = load_traffic()
-    ads = load_ads()
-    reviews = load_reviews()
+def build_metrics(tables=None):
+    data = tables or load_tables()
+    products = data["products"]
+    orders = data["orders"]
+    traffic = data["traffic"]
+    ads = data["ads"]
+    reviews = data["reviews"]
+
 
     rev, refund, qty, cnt = defaultdict(float), defaultdict(float), defaultdict(int), defaultdict(int)
     for o in orders:

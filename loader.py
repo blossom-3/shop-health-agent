@@ -43,6 +43,17 @@ def load_reviews():
     return _read("reviews.csv")
 
 
+def load_tables():
+    """一次性读出 5 张表，返回字典，供 metrics 和上传接口共用"""
+    return {
+        "products": load_products(),
+        "orders": load_orders(),
+        "traffic": load_traffic(),
+        "ads": load_ads(),
+        "reviews": load_reviews(),
+    }
+
+
 if __name__ == "__main__":
     products = load_products()
     orders = load_orders()
