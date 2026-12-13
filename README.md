@@ -84,6 +84,7 @@ my-shop-agent/
 ├── static/index.html     前端看板（纯 HTML + fetch，无框架）
 ├── loader.py             读 CSV，字段转数字
 ├── metrics.py            按商品组算 18 项指标
+├── pipeline.py           上传数据的清洗与建表（step2 逻辑函数化）
 ├── agent.py              4 条规则 + 影响金额 + 每类 Top5
 ├── main.py               FastAPI 三个接口 + 首页
 ├── step1.py              口径校验：算 GMV 与退货率
