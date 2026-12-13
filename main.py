@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from agent import make_suggestions
 from loader import load_tables
 from metrics import build_metrics
-from pipeline import build_tables, check_columns
+from pipeline import build_tables, normalize_columns, normalize_row
 
 app = FastAPI(title="店铺体检 Agent")
 STATIC = Path(__file__).parent / "static"
@@ -142,10 +142,10 @@ async def upload(file: UploadFile = File(...)):
         raise HTTPException(400, "文件编码无法识别，请用 Excel 另存为 UTF-8 的 CSV")
 
     reader = csv.DictReader(io.StringIO(text))
-    missing = check_columns(reader.fieldnames)
+    found, missing = normalize_columns(reader.fieldnames)
     if missing:
-        raise HTTPException(400, "缺少必需字段：" + "、".join(missing))
-    rows = list(reader)
+        raise HTTPException(400, "缺少必需字段：" + "、".join(missing) + "（支持中文表头，如「订单号」「日期」「单价」）")
+    rows = [normalize_row(r, found) for r in reader]
     if len(rows) < MIN_ROWS:
         raise HTTPException(400, f"有效数据只有 {len(rows)} 行，至少需要 {MIN_ROWS} 行")
 
