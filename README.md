@@ -42,7 +42,17 @@
 
 注意：折扣平均吃掉约 16% 的售价，成本不随折扣下降，因此**实际毛利率只有 19.25%，远低于标价的 38%**。这是本项目最有价值的一条结论：靠打折冲量，赚的比例会被摊薄。
 
+## 在线功能
+
+- 打开首页即可看到全店 KPI 与 19 条行动建议，数据来自默认数据集，无需登录。
+- 支持上传自有订单 CSV（顶部「上传订单 CSV」按钮），必需字段共 8 个：order_id、order_date、category、unit_price、quantity、discount_pct、order_status、customer_rating。
+- 后端读取文件后按 utf-8-sig / utf-8 / gbk 依次尝试解码，再校验必需字段；字段缺失时返回 400 并指明缺哪一列，例如「缺少必需字段：unit_price」。
+- 校验通过后重算全部指标、阈值与建议，页面自动切换数据来源徽标，并在顶部显示文件名与订单数。
+- 上传数据只在内存中分析，限制 10MB、不少于 50 行；点击「恢复默认数据」或服务重启后回到默认数据集。
+- 接口一览：GET /、GET /api/summary、GET /api/products、GET /api/suggestions、GET /api/template、POST /api/upload、POST /api/reset。
+
 ## 核心结果
+
 
 | 指标 | 数值 |
 | --- | --- |
