@@ -25,6 +25,8 @@
   .kpi .lab { color:var(--dim); font-size:12px; }
   .kpi .val { font-size:26px; font-weight:700; margin-top:6px; }
   .kpi .note { color:var(--dim); font-size:12px; margin-top:4px; }
+  .chartbox { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px 10px; }
+  .chartbox svg { width:100%; height:auto; min-height:280px; display:block; }
   section { margin-top:32px; }
   h2 { font-size:15px; margin:0 0 12px; color:#cfe0ff; }
   h2 span { color:var(--dim); font-weight:400; font-size:12px; margin-left:8px; }
@@ -61,6 +63,13 @@
   </div>
 
   <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2>月度净销售额趋势 <span id="tnote">按月汇总，鼠标悬停看单月明细</span></h2>
+    <div class="chartbox">
+      <svg id="trend" viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
 
   <section>
     <h2>商品组经营明细 <span id="pcount">按净销售额排序</span></h2>
@@ -118,6 +127,44 @@ function tip(text, isErr) {
   if (!isErr) setTimeout(() => { m.textContent = ""; }, 5000);
 }
 
+function drawTrend(data) {
+  const W = 900, H = 300, L = 60, R = 16, T = 14, B = 38;
+  const iw = W - L - R, ih = H - T - B;
+  const max = Math.max(...data.map(d => d.net), 1);
+  const top = Math.ceil(max / 50000) * 50000;        // 纵轴上限取整到 5 万
+  const x = i => data.length < 2 ? L + iw / 2 : L + iw * i / (data.length - 1);
+  const y = v => T + ih - (v / top) * ih;
+
+  let grid = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = top * k / 4, yy = y(v);
+    grid += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#243044" stroke-width="1"/>`;
+    grid += `<text x="${L - 10}" y="${yy + 4}" fill="#8b9bb4" font-size="11" text-anchor="end">${(v / 10000).toFixed(1).replace(/\.0$/, '')} 万</text>`;
+  }
+
+  let path = "", dots = "", labels = "";
+  data.forEach((d, i) => {
+    const px = x(i), py = y(d.net);
+    path += (i ? " L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+    dots += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2" fill="#4d8dff">` +
+            `<title>${d.month}：净销售额 ${yuan(d.net)}，${d.orders.toLocaleString()} 笔订单</title></circle>`;
+    if (i % 3 === 0 || i === data.length - 1) {
+      labels += `<text x="${px.toFixed(1)}" y="${H - B + 20}" fill="#8b9bb4" font-size="11" text-anchor="middle">${d.month.slice(2)}</text>`;
+    }
+  });
+  const area = path + ` L${x(data.length - 1).toFixed(1)} ${T + ih} L${L} ${T + ih} Z`;
+
+  $id("trend").innerHTML = `
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4d8dff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#4d8dff" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#tg)"/>
+    <path d="${path}" fill="none" stroke="#4d8dff" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}${labels}`;
+}
+
 async function load() {
   const s = await fetch("/api/summary").then(r => r.json());
   setSrc(s);
@@ -128,6 +175,10 @@ async function load() {
     + kpi("退货率", pct(s.refund_rate), "退款 " + yuan(s.refund))
     + kpi("可改善金额", yuan(s.total_impact), s.suggestion_count + " 条建议合计")
     + kpi("全店平均评分", s.shop_rating.toFixed(2), "满分 5.00");
+
+  const tr = await fetch("/api/trend").then(r => r.json());
+  $id("tnote").textContent = `共 ${tr.length} 个月 · 按月汇总净销售额，悬停看明细`;
+  drawTrend(tr);
 
   const ps = await fetch("/api/products").then(r => r.json());
   $id("pcount").textContent = `按净销售额排序 · 共 ${ps.length} 个商品组`;

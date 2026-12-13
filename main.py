@@ -56,6 +56,25 @@ def summary():
     return summarize(STATE["metrics"])
 
 
+def monthly_trend(tables):
+    """按月汇总净销售额与订单数，给趋势折线图用"""
+    acc = {}
+    for o in tables["orders"]:
+        m = str(o["order_date"])[:7]          # 2024-05-12 -> 2024-05
+        if len(m) != 7:
+            continue
+        rec = acc.setdefault(m, {"month": m, "net": 0.0, "orders": 0})
+        rec["net"] += float(o["revenue"]) - float(o["refund_amount"])
+        rec["orders"] += 1
+    return [{"month": k, "net": round(v["net"], 2), "orders": v["orders"]}
+            for k, v in sorted(acc.items())]
+
+
+@app.get("/api/trend")
+def trend():
+    return monthly_trend(STATE["tables"])
+
+
 @app.get("/api/products")
 def products():
     return sorted(STATE["metrics"].values(), key=lambda x: -x["net_revenue"])
