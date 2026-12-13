@@ -57,22 +57,61 @@ def summary():
 
 
 def monthly_trend(tables):
-    """按月汇总净销售额与订单数，给趋势折线图用"""
+    """按月汇总净销售额、退款额与订单数，给趋势折线图用"""
     acc = {}
     for o in tables["orders"]:
         m = str(o["order_date"])[:7]          # 2024-05-12 -> 2024-05
         if len(m) != 7:
             continue
-        rec = acc.setdefault(m, {"month": m, "net": 0.0, "orders": 0})
-        rec["net"] += float(o["revenue"]) - float(o["refund_amount"])
+        rec = acc.setdefault(m, {"month": m, "gmv": 0.0, "refund": 0.0, "orders": 0})
+        rec["gmv"] += float(o["revenue"])
+        rec["refund"] += float(o["refund_amount"])
         rec["orders"] += 1
-    return [{"month": k, "net": round(v["net"], 2), "orders": v["orders"]}
-            for k, v in sorted(acc.items())]
+
+    out = []
+    for _, v in sorted(acc.items()):
+        out.append({
+            "month": v["month"],
+            "net": round(v["gmv"] - v["refund"], 2),
+            "refund": round(v["refund"], 2),
+            "refund_rate": round(v["refund"] / v["gmv"] * 100, 2) if v["gmv"] else 0,
+            "orders": v["orders"],
+        })
+    return out
+
+
+def category_summary(metrics):
+    """按品类汇总净销售额与毛利率，给品类对比条形图用"""
+    acc = {}
+    for x in metrics.values():
+        rec = acc.setdefault(x["category"], {"category": x["category"], "net": 0.0,
+                                             "gross": 0.0, "revenue": 0.0,
+                                             "refund": 0.0, "orders": 0})
+        rec["net"] += x["net_revenue"]
+        rec["gross"] += x["gross_profit"]
+        rec["revenue"] += x["revenue"]
+        rec["refund"] += x["refund_amount"]
+        rec["orders"] += x["orders"]
+
+    out = [{
+        "category": v["category"],
+        "net_revenue": round(v["net"], 2),
+        "gross_profit": round(v["gross"], 2),
+        "margin": round(v["gross"] / v["net"] * 100, 2) if v["net"] else 0,
+        "refund_rate": round(v["refund"] / v["revenue"] * 100, 2) if v["revenue"] else 0,
+        "orders": v["orders"],
+    } for v in acc.values()]
+    return sorted(out, key=lambda x: -x["margin"])
 
 
 @app.get("/api/trend")
 def trend():
     return monthly_trend(STATE["tables"])
+
+
+@app.get("/api/category")
+def category():
+    return category_summary(STATE["metrics"])
 
 
 @app.get("/api/products")
